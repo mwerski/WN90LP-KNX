@@ -75,7 +75,7 @@ void DwdWarnings::setup(uint32_t warnCell, uint8_t intervalMin)
     logInfo("Weather", "DWD-Warnungen fuer Warnzelle %lu alle %u min", warnCell, intervalMin);
 }
 
-void DwdWarnings::loop(int64_t nowUtc)
+void DwdWarnings::loop(int64_t nowUtc, bool blocked)
 {
     if (!_enabled || _busy)
         return;
@@ -91,6 +91,9 @@ void DwdWarnings::loop(int64_t nowUtc)
     // Wartezeit vorab berechnen: delayCheck ist ein Makro ohne Klammern um die Dauer
     const uint32_t wait = _retry ? RETRY_MS : _intervalMs;
     if (_first ? millis() < 30000 : !delayCheck(_timer, wait))
+        return;
+    _waiting = blocked;
+    if (blocked)
         return;
     _first = false;
     _timer = millis();

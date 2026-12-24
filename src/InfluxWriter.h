@@ -11,6 +11,7 @@ class InfluxWriter
     void setup(const std::string &host, uint16_t port, const std::string &db, const std::string &rp, const std::string &user,
                const std::string &password, uint32_t intervalMs);
     bool enabled() const { return _enabled; }
+    bool busy() const { return _busy; }
     // true, wenn das Intervall abgelaufen und keine Anfrage mehr unterwegs ist
     bool due();
     void submit(std::string &&body);

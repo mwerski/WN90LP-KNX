@@ -332,7 +332,9 @@ void WeatherModule::loop(bool configured)
         if (_web.due(!dwdWarnings.busy()))
             _web.update(buildStatusSnapshot());
         Diag::stage(Diag::Influx);
-        if (_influx.due())
+        // Nie gleichzeitig mit dem DWD-Abruf (TLS): zusammen fiel der freie Speicher auf 10 KB. Ein wartender
+        // DWD-Abruf hat Vorrang, das Schreiben folgt direkt danach (due() behaelt die Faelligkeit)
+        if (!dwdWarnings.busy() && !dwdWarnings.waiting() && _influx.due())
             _influx.submit(buildInfluxBody());
     }
     catch (const std::bad_alloc &)
@@ -341,7 +343,7 @@ void WeatherModule::loop(bool configured)
     }
     Diag::stage(Diag::Dwd);
     if (dwdWarnings.enabled())
-        dwdWarnings.loop(openknx.time.isValid() ? (int64_t)openknx.time.getUtcTime().toTime_t() : 0);
+        dwdWarnings.loop(openknx.time.isValid() ? (int64_t)openknx.time.getUtcTime().toTime_t() : 0, _influx.busy());
     Diag::stage(Diag::Network);
     if (_influx.errorCount() != _influxErrorsLogged)
     {

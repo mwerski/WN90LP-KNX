@@ -47,8 +47,11 @@ class DwdWarnings
     void setup(uint32_t warnCell, uint8_t intervalMin);
     bool enabled() const { return _enabled; }
     bool busy() const { return _busy; }
-    // Aufruf aus der Hauptschleife; startet bei Bedarf einen Abruf (now: Unixzeit, 0 = unbekannt)
-    void loop(int64_t nowUtc);
+    // Abruf ist faellig, wartet aber auf das Ende einer anderen Uebertragung
+    bool waiting() const { return _waiting; }
+    // Aufruf aus der Hauptschleife; startet bei Bedarf einen Abruf (now: Unixzeit, 0 = unbekannt).
+    // blocked: eine andere Uebertragung laeuft, faelligen Abruf bis zu deren Ende zurueckstellen
+    void loop(int64_t nowUtc, bool blocked);
     Result result();
     bool faulty();
     // Alle Warnungen: gueltige vor angekuendigten, dann hoechste Stufe, dann frueherer Beginn
@@ -89,6 +92,7 @@ class DwdWarnings
     static constexpr uint32_t RETRY_MS = 60000;
     volatile uint8_t _retries = 0;
     volatile bool _retry = false;
+    bool _waiting = false; // nur Hauptschleife
 
     std::mutex _lock;
     Result _result;

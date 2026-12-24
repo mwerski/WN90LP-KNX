@@ -124,6 +124,8 @@ void InfluxWriter::run()
                 _failStreak = _failStreak + 1;
             _waitMs = min<uint32_t>(_waitMs * 2, 300000UL);
         }
+        // Daten vor der Freigabe loeschen: danach darf der DWD-Abruf beginnen und braucht den Speicher
+        std::string().swap(body);
         Diag::activity(Diag::ActInflux, false);
         _busy = false;
     }
