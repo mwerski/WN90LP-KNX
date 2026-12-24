@@ -156,7 +156,7 @@ function render(j){
   // Feste Angaben (Bezeichnung, Gruppe, Einheit, Format) aus /weather-meta.json ergaenzen
   var vals=j.values.map(function(e){var x={},m=META[e.i]||{},k;for(k in m)x[k]=m[k];for(k in e)x[k]=e[k];return x;});
   st.textContent='';
-  var parts=[['WN90LP',j.wn90],['SDS011',j.sds],['1-Wire',j.ow],['InfluxDB',j.influx],['DWD',j.dwd]];
+  var parts=[['WN90LP',j.wn90],['SDS011',j.sds],['1-Wire',j.ow],['InfluxDB',j.influx],['Wunderground',j.wu],['DWD',j.dwd]];
   parts.forEach(function(p){
     if(p[1]===undefined)return;
     var s=el('span',(p[1]==='ok'||p[1]==='wartet')?'':'wx-bad',p[0]+': '+p[1]);st.appendChild(s);st.appendChild(document.createTextNode(' \u00b7 '));

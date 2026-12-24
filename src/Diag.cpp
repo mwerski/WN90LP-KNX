@@ -23,7 +23,7 @@ namespace Diag
     RTC_NOINIT_ATTR static CrashInfo s_crash;
 
     // Speicher und Stack-Reserven, laufend aus der Hauptschleife (ueberstehen den Absturz)
-    static const char *const TASKS[] = {"loopTask", "mqtt", "DwdWarnings", "InfluxWriter", "httpd"};
+    static const char *const TASKS[] = {"loopTask", "mqtt", "DwdWarnings", "HttpTask", "httpd"};
     static constexpr uint8_t TASK_COUNT = sizeof(TASKS) / sizeof(TASKS[0]);
     struct HeapInfo
     {
@@ -47,7 +47,7 @@ namespace Diag
         static const char *names[Count] = {"-", "WN90LP", "SDS011", "1-Wire", "Regen", "Prognose", "Sonne/Daemmerung", "Warnungen",
                                            "Sommer/Winter", "Strahlung/Fassaden", "Sonnenzeiten/Mond", "Lueftung", "Bewaesserung",
                                            "DWD-Kriterien", "DWD-Abruf", "Min/Max", "Senden", "MQTT", "HA-Discovery", "Statusseite",
-                                           "InfluxDB", "Eingangs-KO", "Logikmodul", "OpenKNX (KNX/Netzwerk/Logik)"};
+                                           "InfluxDB/Wunderground", "Eingangs-KO", "Logikmodul", "OpenKNX (KNX/Netzwerk/Logik)"};
         return s < Count ? names[s] : "?";
     }
 
@@ -137,7 +137,8 @@ namespace Diag
 
     static void activityText(uint8_t act, char *buf, size_t size)
     {
-        snprintf(buf, size, "%s%s%s", act ? "" : "keine", act & ActDwd ? "DWD-Abruf " : "", act & ActInflux ? "InfluxDB " : "");
+        snprintf(buf, size, "%s%s%s%s", act ? "" : "keine", act & ActDwd ? "DWD-Abruf " : "", act & ActInflux ? "InfluxDB " : "",
+                 act & ActWunderground ? "Wunderground " : "");
     }
 
     static void lowReport()

@@ -107,6 +107,8 @@ void WeatherModule::setup(bool configured)
             _influx.setup(ParamWX_InfluxServerStr, ParamWX_InfluxPort, ParamWX_InfluxDatabaseStr, ParamWX_InfluxRpStr, ParamWX_InfluxUserStr,
                           ParamWX_InfluxPasswordStr, (uint32_t)ParamWX_InfluxInterval * 1000);
         }
+        if (ParamWX_WuActive)
+            _wunderground.setup(ParamWX_WuStationIdStr, ParamWX_WuKeyStr, ParamWX_WuInterval);
         _sunDnElevation = ParamWX_SunDnMode;
         _sunDnOffsetRise = (int16_t)ParamWX_SunDnOffsetRise;
         _sunDnOffsetSet = (int16_t)ParamWX_SunDnOffsetSet;
@@ -334,8 +336,13 @@ void WeatherModule::loop(bool configured)
         Diag::stage(Diag::Influx);
         // Nie gleichzeitig mit dem DWD-Abruf (TLS): zusammen fiel der freie Speicher auf 10 KB. Ein wartender
         // DWD-Abruf hat Vorrang, das Schreiben folgt direkt danach (due() behaelt die Faelligkeit)
-        if (!dwdWarnings.busy() && !dwdWarnings.waiting() && _influx.due())
-            _influx.submit(buildInfluxBody());
+        if (!dwdWarnings.busy() && !dwdWarnings.waiting() && !httpTask.busy())
+        {
+            if (_influx.due())
+                _influx.submit(buildInfluxBody());
+            else if (_wunderground.due())
+                _wunderground.submit(wundergroundData());
+        }
     }
     catch (const std::bad_alloc &)
     {
@@ -343,7 +350,7 @@ void WeatherModule::loop(bool configured)
     }
     Diag::stage(Diag::Dwd);
     if (dwdWarnings.enabled())
-        dwdWarnings.loop(openknx.time.isValid() ? (int64_t)openknx.time.getUtcTime().toTime_t() : 0, _influx.busy());
+        dwdWarnings.loop(openknx.time.isValid() ? (int64_t)openknx.time.getUtcTime().toTime_t() : 0, httpTask.busy());
     Diag::stage(Diag::Network);
     if (_influx.errorCount() != _influxErrorsLogged)
     {
@@ -353,6 +360,14 @@ void WeatherModule::loop(bool configured)
         if (streak <= 6 || streak % 12 == 0)
             logErrorP("InfluxDB: Schreiben fehlgeschlagen (HTTP %d) %s, naechster Versuch in %lu s", _influx.lastCode(),
                       _influx.lastError().c_str(), _influx.waitSeconds());
+    }
+    if (_wunderground.errorCount() != _wundergroundErrorsLogged)
+    {
+        _wundergroundErrorsLogged = _wunderground.errorCount();
+        const uint8_t streak = _wunderground.failStreak();
+        if (streak <= 6 || streak % 12 == 0)
+            logErrorP("Wunderground: Uebertragung fehlgeschlagen (Code %d) %s, naechster Versuch in %lu s", _wunderground.lastCode(),
+                      _wunderground.lastError().c_str(), _wunderground.waitSeconds());
     }
 }
 
@@ -1371,6 +1386,26 @@ static std::string influxEscape(const std::string &s, bool measurement = false)
     return out;
 }
 
+Wunderground::Data WeatherModule::wundergroundData()
+{
+    auto v = [this](WxId id) -> float { return val(id).valid() ? val(id).value() : NAN; };
+    Wunderground::Data d;
+    d.temp = calcTemperature(v(WxId::Temp)); // wie Taupunkt: 1-Wire oder WN90LP nach ETS-Einstellung
+    d.humidity = v(WxId::Humidity);
+    d.dewPoint = v(WxId::DewPoint);
+    d.wind = v(WxId::WindSpeed);
+    d.gust = v(WxId::GustMax10); // Boe im Berichtszeitraum, nicht der Momentanwert
+    d.windDir = v(WxId::WindDir);
+    d.pressure = v(WxId::PressureSea);
+    d.rain1h = v(WxId::Rain1h);
+    d.rainToday = v(WxId::RainToday);
+    d.uv = v(WxId::UvIndex);
+    d.radiation = v(WxId::GlobalRadiation);
+    d.pm25 = v(WxId::Pm25Norm);
+    d.pm10 = v(WxId::Pm10Norm);
+    return d;
+}
+
 std::string WeatherModule::buildInfluxBody()
 {
     // Schema wie im bisherigen Node-RED-Flow: ein Punkt je Sensor, unterschieden ueber den Tag sensor
@@ -1478,6 +1513,8 @@ std::shared_ptr<const WebStatus::Snapshot> WeatherModule::buildStatusSnapshot()
     }
     if (_influx.enabled())
         doc["influx"] = _influx.lastCode() == 204 ? "ok" : (_influx.okCount() + _influx.errorCount() == 0 ? "wartet" : "Fehler");
+    if (_wunderground.enabled())
+        doc["wu"] = _wunderground.lastOk() ? "ok" : (_wunderground.errorCount() == 0 ? "wartet" : "Fehler");
 
     // Kopfdaten ohne schliessende Klammer, danach das Werte-Array
     snap->emplace_back();
@@ -1853,6 +1890,11 @@ void WeatherModule::showSensors()
                  _influx.lastCode(), _influx.lastOkAge(), _influx.url().c_str());
     else
         logInfoP("InfluxDB: nicht aktiviert");
+    if (_wunderground.enabled())
+        logInfoP("Wunderground: %lu ok, %lu Fehler, letzter Code %d, letzter Erfolg vor %lu s", _wunderground.okCount(),
+                 _wunderground.errorCount(), _wunderground.lastCode(), _wunderground.lastOkAge());
+    else
+        logInfoP("Wunderground: nicht aktiviert");
 }
 
 void WeatherModule::showRaw()

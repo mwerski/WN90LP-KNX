@@ -17,15 +17,16 @@
 #include "Irrigation.h"
 #include "InfluxWriter.h"
 #include "WindStats.h"
+#include "Wunderground.h"
 #include "Wn90Sensor.h"
 
 // Firmware-Version = ETS-Applikationsversion (Major.Minor) + Revision. Die Revision geht auch an
 // openknx.init() (Versionsanzeige von OpenKNX in Konsole/Web-UI, dort mit Git-Hash) und muss bei
 // einer neuen Applikationsversion wieder bei 0 beginnen (max. 31).
-#define WX_FIRMWARE_REVISION 12
+#define WX_FIRMWARE_REVISION 0
 #define WX_STR2(x) #x
 #define WX_STR(x) WX_STR2(x)
-#define WX_FIRMWARE_VERSION "1.6." WX_STR(WX_FIRMWARE_REVISION)
+#define WX_FIRMWARE_VERSION "1.7." WX_STR(WX_FIRMWARE_REVISION)
 
 class WeatherModule : public OpenKNX::Module
 {
@@ -113,6 +114,7 @@ class WeatherModule : public OpenKNX::Module
     void publishDwd();
     std::shared_ptr<const WebStatus::Snapshot> buildStatusSnapshot();
     std::string buildInfluxBody();
+    Wunderground::Data wundergroundData();
 
     void showValues();
     void showSensors();
@@ -218,6 +220,8 @@ class WeatherModule : public OpenKNX::Module
     WebStatus _web;
     InfluxWriter _influx;
     uint32_t _influxErrorsLogged = 0;
+    Wunderground _wunderground;
+    uint32_t _wundergroundErrorsLogged = 0;
     std::string _influxMeasurement, _influxFloor, _influxRoom, _influxSensor;
 
     bool _faultWn90 = false;

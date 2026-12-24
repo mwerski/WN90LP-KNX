@@ -122,7 +122,7 @@ Nicht die Version über die Auswahlliste wechseln – das setzt alle Parameter u
 
 ## Amtliche DWD-Warnungen (benötigt Internet)
 
-**Einzige Funktion, die Internetzugang braucht.** Auf Wunsch ruft die Station die amtlichen Warnungen des Deutschen
+Benötigt Internetzugang (wie Weather Underground). Auf Wunsch ruft die Station die amtlichen Warnungen des Deutschen
 Wetterdienstes für eine Warnzelle (WarnCellID) per HTTPS von `maps.dwd.de` ab (GeoServer, offene Daten; Datenbasis:
 Deutscher Wetterdienst). Das Zertifikat wird geprüft (Wurzelzertifikate in `src/DwdRootCa.h`).
 
@@ -154,6 +154,13 @@ Measurement `weather`, Tags `floor`, `room` und `sensor` (`wn90`, `wn90_1wire`, 
 `temp`, `brightness`, `pressureTrend1`, `raincounter_1h` …, alle Zahlen als Gleitkommawerte, Zeitstempel vom Server.
 Zustand und Fehler zeigen `wx sensors` und die Statusseite.
 
+## Weather Underground (benötigt Internet)
+
+Optional überträgt das Gerät die Messwerte an Weather Underground (Personal Weather Station); Einstellungen in der ETS unter
+Wetterstation → Weather Underground: Stations-ID, Schlüssel, Intervall (Standard 5 min). Die Übertragung ist
+unverschlüsselt (HTTP). Zustand und Fehler zeigen `wx sensors` und die Statusseite; Feldliste in der
+[Applikationsbeschreibung](doc/Applikationsbeschreibung.md#weather-underground-internet).
+
 ## Statusseite
 
 Bei aktivem Webserver (ETS, Netzwerkseite) zeigt `http://<IP>/weather` (Menüpunkt „Wetter“) alle Messwerte
@@ -167,7 +174,7 @@ Die Befehle funktionieren seriell und in der Web-Konsole (`http://<IP>/console`)
 | Befehl | Ausgabe |
 |---|---|
 | `wx values` | alle Messwerte, aktiv in der ETS, zuletzt gesendeter Wert |
-| `wx sensors` | Zustand WN90LP (Modbus), SDS011, 1-Wire, Uhrzeit, DWD, InfluxDB, Speicher- und Absturzdiagnose |
+| `wx sensors` | Zustand WN90LP (Modbus), SDS011, 1-Wire, Uhrzeit, DWD, InfluxDB, Wunderground, Speicher- und Absturzdiagnose |
 | `wx raw` | Rohwerte der Modbus-Register 0x0165–0x016E |
 | `wx rain` | Regenstatistik |
 | `wx pm` | Feinstaub: Mittelwerte, Index, Überschreitungstage |

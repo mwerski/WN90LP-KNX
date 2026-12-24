@@ -892,5 +892,9 @@
  "Room6TooColdActive": 891,
  "Room6TooColdCycle": 892,
  "Room6TooWarmActive": 893,
- "Room6TooWarmCycle": 894
+ "Room6TooWarmCycle": 894,
+ "WuActive": 895,
+ "WuInterval": 896,
+ "WuStationId": 897,
+ "WuKey": 898
 }

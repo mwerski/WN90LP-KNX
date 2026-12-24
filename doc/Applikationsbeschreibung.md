@@ -10,7 +10,7 @@ ETS-Applikation. Sie stimmen daher immer mit der ETS überein. Der Text dazwisch
 
 - [Grundlagen](#grundlagen)
 - [Allgemein](#allgemein)
-- [Datenexport (InfluxDB)](#datenexport-influxdb)
+- [Datenexport (InfluxDB)](#datenexport-influxdb) · [Weather Underground (Internet)](#weather-underground-internet)
 - [Temperatur](#temperatur) · [Luftfeuchte](#luftfeuchte) · [Behaglichkeit](#behaglichkeit)
 - [Wind](#wind) · [Windalarm](#windalarm) · [Luftdruck](#luftdruck) · [Helligkeit und UV](#helligkeit-und-uv)
 - [Regen](#regen) · [Feinstaub](#feinstaub) · [Prognose und Display](#prognose-und-display)
@@ -130,6 +130,34 @@ Das Passwort steht im ETS-Projekt und im Gerät im Klartext.
 | Tag floor | Aussen |  |
 | Tag room | Garten |  |
 | Tag sensor (1-Wire: _1wire, SDS011: _sds011 angehängt) | wn90 |  |
+<!-- /GEN -->
+
+## Weather Underground (Internet)
+
+Überträgt die Messwerte an [Weather Underground](https://www.wunderground.com). Dort muss die Station als Personal Weather
+Station angelegt sein; Stations-ID und Schlüssel stehen in deren Geräteübersicht. Benötigt Internetzugang.
+
+| Feld | Messwert |
+|---|---|
+| `tempf`, `humidity`, `dewptf` | Temperatur für Berechnungen (Seite Allgemein), relative Luftfeuchte, Taupunkt |
+| `windspeedmph`, `windgustmph`, `winddir` | Windgeschwindigkeit, Böe (Maximum 10 min), Windrichtung |
+| `baromin` | Luftdruck auf Meereshöhe (Höhe des Standorts auf der Seite Allgemein eintragen) |
+| `rainin`, `dailyrainin` | Regenmenge letzte Stunde und heute |
+| `UV`, `solarradiation` | UV-Index, Globalstrahlung (aus der Helligkeit geschätzt) |
+| `AqPM2.5`, `AqPM10` | Feinstaub, feuchtekorrigiert |
+
+Die Station rechnet in US-Einheiten um; ungültige Werte entfallen. Die Werte müssen dafür nicht als KO aktiv sein. Nach
+Fehlern verlängert sich die Wartezeit schrittweise bis auf eine Stunde. Die Übertragung ist unverschlüsselt (HTTP), der
+Schlüssel steht im ETS-Projekt und im Gerät im Klartext. Messwerte und hinterlegter Standort sind bei Weather Underground
+öffentlich sichtbar.
+
+<!-- GEN:Wunderground -->
+| Parameter | Standard | Bereich |
+|---|---|---|
+| Messwerte an Weather Underground übertragen (benötigt Internet) | nein | ja / nein |
+| Stations-ID (Station ID) | (leer) |  |
+| Stationsschlüssel (Station Key) | (leer) |  |
+| Übertragen alle | 5 min | 1 … 60 min |
 <!-- /GEN -->
 
 ## Temperatur

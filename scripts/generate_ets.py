@@ -632,7 +632,7 @@ INPUTS.append(dict(key="IrrigationDone", text="Bewässerung erfolgt", dpt="DPST-
 SENSOR_PARAM = {"sds": "SdsPresent", "onewire": "OneWirePresent"}
 
 # Allgemeine Parameter: (Name, Typ, Offset, Bit, Text, Default, Suffix)
-GENERAL_SIZE = 472  # frei: 447; 448-471 Raeume 4-6
+GENERAL_SIZE = 520  # frei: 447, 514-519; 448-471 Raeume 4-6, 472-513 Wunderground
 GENERAL = [
     ("SdsPresent", "%AID%_PT-OnOffYesNo", 0, 0, "Feinstaubsensor SDS011 vorhanden", "0", None),
     ("OneWirePresent", "%AID%_PT-OnOffYesNo", 0, 1, "Temperatursensor 1-Wire (DS18B20) vorhanden", "0", None),
@@ -736,6 +736,10 @@ GENERAL = [
     ("InfluxTagFloor", "%AID%_PT-WxText20", 305, 0, "Tag floor", "Aussen", None),
     ("InfluxTagRoom", "%AID%_PT-WxText20", 325, 0, "Tag room", "Garten", None),
     ("InfluxTagSensor", "%AID%_PT-WxText20", 345, 0, "Tag sensor (1-Wire: _1wire, SDS011: _sds011 angehängt)", "wn90", None),
+    ("WuActive", "%AID%_PT-OnOffYesNo", 472, 7, "Messwerte an Weather Underground übertragen (benötigt Internet)", "0", None),
+    ("WuInterval", "%AID%_PT-WxWuInterval", 473, 0, "Übertragen alle", "5", "min"),
+    ("WuStationId", "%AID%_PT-WxText20", 474, 0, "Stations-ID (Station ID)", "", None),
+    ("WuKey", "%AID%_PT-WxText20", 494, 0, "Stationsschlüssel (Station Key)", "", None),
     ("SunDnMode", "%AID%_PT-WxSunDnMode", 368, 7, "Verfahren", "0", None),
     ("SunDnOffsetRise", "%AID%_PT-WxOffsetMin", 369, 0, "Versatz zum Sonnenaufgang", "0", "min"),
     ("SunDnOffsetSet", "%AID%_PT-WxOffsetMin", 371, 0, "Versatz zum Sonnenuntergang", "0", "min"),
@@ -1052,6 +1056,9 @@ def build():
         '              <ParameterType Id="%AID%_PT-WxInfluxInterval" Name="WxInfluxInterval">',
         '                <TypeNumber SizeInBit="16" Type="unsignedInt" minInclusive="10" maxInclusive="3600" />',
         '              </ParameterType>',
+        '              <ParameterType Id="%AID%_PT-WxWuInterval" Name="WxWuInterval">',
+        '                <TypeNumber SizeInBit="8" Type="unsignedInt" minInclusive="1" maxInclusive="60" />',
+        '              </ParameterType>',
         '              <ParameterType Id="%AID%_PT-WxText20" Name="WxText20">',
         '                <TypeText SizeInBit="160" />',
         '              </ParameterType>',
@@ -1215,6 +1222,17 @@ def build():
     for n in ("InfluxMeasurement", "InfluxTagFloor", "InfluxTagRoom", "InfluxTagSensor"):
         w(f'                    <ParameterRefRef RefId="{ids.ref(n)}" IndentLevel="2" />')
     w('                    <ParameterSeparator Id="%AID%_PS-nnn" Text="Das Passwort steht im ETS-Projekt und im Gerät im Klartext." UIHint="Information" />')
+    w('                  </when>')
+    w('                </choose>')
+    w('              </ParameterBlock>')
+    w('              <ParameterBlock Id="%AID%_PB-nnn" Name="Wunderground" Text="Weather Underground (Internet)" Icon="application-cog-outline">')
+    w('                <ParameterSeparator Id="%AID%_PS-nnn" Text="Überträgt Temperatur, Feuchte, Taupunkt, Wind, Luftdruck, Regen, UV-Index, Globalstrahlung (geschätzt) und Feinstaub an Weather Underground. Die Station muss dort als Personal Weather Station angelegt sein. Für den Luftdruck auf Meereshöhe die Höhe des Standorts auf der Seite Allgemein eintragen." UIHint="Information" />')
+    w(f'                <ParameterRefRef RefId="{ids.ref("WuActive")}" IndentLevel="1" />')
+    w(f'                <choose ParamRefId="{ids.ref("WuActive")}">')
+    w('                  <when test="1">')
+    for n in ("WuStationId", "WuKey", "WuInterval"):
+        w(f'                    <ParameterRefRef RefId="{ids.ref(n)}" IndentLevel="2" />')
+    w('                    <ParameterSeparator Id="%AID%_PS-nnn" Text="Die Übertragung ist unverschlüsselt (HTTP). Der Schlüssel steht im ETS-Projekt und im Gerät im Klartext. Die Messwerte und der bei Weather Underground hinterlegte Standort sind dort öffentlich sichtbar." UIHint="Information" />')
     w('                  </when>')
     w('                </choose>')
     w('              </ParameterBlock>')
@@ -1502,6 +1520,7 @@ PAGE_PARAMS = {
                 "HaDiscovery"],
     "Influx": ["InfluxActive", "InfluxServer", "InfluxPort", "InfluxDatabase", "InfluxRp", "InfluxUser", "InfluxPassword",
                "InfluxInterval", "InfluxMeasurement", "InfluxTagFloor", "InfluxTagRoom", "InfluxTagSensor"],
+    "Wunderground": ["WuActive", "WuStationId", "WuKey", "WuInterval"],
     "Forecast": ["SymHeavyRain", "SymStormGust", "SymUvHigh", "SymSunnyRatio"],
     "Particles": ["PmLimit"],
     "Irrigation": ["IrrKc", "IrrThreshold", "IrrStorage", "IrrAmount", "StationHeight"],
@@ -1598,6 +1617,7 @@ def write_appdoc(xml):
     blocks["General"] = params_table(PAGE_PARAMS["General"]) + [
         "| KO | Störung | DPT |", "|---:|---|---|"] + [f"| {KO_OFFSET + i + 1} | {t} | 1.005 |" for i, (_, t, _) in enumerate(FAULTS)] + [""]
     blocks["Influx"] = params_table(PAGE_PARAMS["Influx"])
+    blocks["Wunderground"] = params_table(PAGE_PARAMS["Wunderground"])
     for gkey, _, _, _ in GROUPS:
         out = params_table(PAGE_PARAMS.get(gkey, []))
         out += inputs_table([i for i in INPUTS if i["group"] == gkey and not i["cond"]])

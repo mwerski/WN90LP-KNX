@@ -45,6 +45,7 @@ namespace Diag
     {
         ActDwd = 1,
         ActInflux = 2,
+        ActWunderground = 4,
     };
     void activity(Activity a, bool on);
     // true, wenn das KO in der vom ETS geladenen Gruppenobjekt-Tabelle existiert

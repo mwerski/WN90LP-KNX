@@ -1,17 +1,16 @@
 #pragma once
-#include <Arduino.h>
+#include "HttpTask.h"
 #include <mutex>
 #include <string>
 
 // Schreibt Line-Protocol-Daten per HTTP POST an InfluxDB 1.x (/write, ohne TLS).
-// Die Anfrage laeuft in einer eigenen Task, damit ein langsamer Server die Hauptschleife nicht blockiert.
-class InfluxWriter
+// Die Anfrage laeuft in der gemeinsamen HTTP-Task, damit ein langsamer Server die Hauptschleife nicht blockiert.
+class InfluxWriter : public HttpJob
 {
   public:
     void setup(const std::string &host, uint16_t port, const std::string &db, const std::string &rp, const std::string &user,
                const std::string &password, uint32_t intervalMs);
     bool enabled() const { return _enabled; }
-    bool busy() const { return _busy; }
     // true, wenn das Intervall abgelaufen und keine Anfrage mehr unterwegs ist
     bool due();
     void submit(std::string &&body);
@@ -25,9 +24,11 @@ class InfluxWriter
     uint8_t failStreak() const { return _failStreak; }
     uint32_t waitSeconds() const { return _waitMs / 1000; }
 
+    void runHttp() override;
+    void httpNoMemory() override;
+
   private:
-    static void taskEntry(void *arg);
-    void run();
+    void failed();
 
     bool _enabled = false;
     std::string _url;
@@ -40,8 +41,6 @@ class InfluxWriter
 
     std::mutex _lock;
     std::string _body;
-    volatile bool _busy = false;
-    TaskHandle_t _task = nullptr;
 
     volatile uint32_t _ok = 0;
     volatile uint32_t _errors = 0;
