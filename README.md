@@ -80,6 +80,8 @@ OpenKNXproducer create --Debug -h include/knxprod.h -o <ABSOLUTER_PFAD>/src/WN90
 
 - OpenKNXproducer ≥ 4.3.12. Unter macOS/Linux entstehen nur `include/knxprod.h` und die Debug-XML;
   die `.knxprod` für den ETS-Import erzeugt OpenKNXproducer nur unter **Windows mit installierter ETS**.
+  Dort genügt `powershell -ExecutionPolicy Bypass -File scripts\Build-knxprod.ps1` (prüft die Version des
+  OpenKNXproducer, holt fehlende Bibliotheken, Ergebnis: `src\WN90LP.knxprod`).
 - `knxprod.h` und `.knxprod` müssen aus demselben XML-Stand stammen.
 - Messwerte, Texte und Standardwerte der ETS-Applikation stehen in `scripts/generate_ets.py`;
   `src/WN90LP.share.xml` und `src/ValueTable.h` nicht von Hand ändern.

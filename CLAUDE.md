@@ -36,7 +36,7 @@ src/WeatherCalc.h                         Formeln (Frostpunkt, Windchill, Beaufo
 1. Messwert/ETS ändern: `scripts/generate_ets.py` anpassen → `python3 scripts/generate_ets.py`
    → `OpenKNXproducer create --Debug -h include/knxprod.h -o <ABS>/src/WN90LP.knxprod src/WN90LP`
    → bauen. `%WX_ApplicationVersion%` erhöhen und alte Version in `%WX_ReplacesVersions%` aufnehmen.
-2. OpenKNXproducer liegt auf dem Mac unter `~/.local/bin/OpenKNXproducer`; die `.knxprod` entsteht nur unter Windows mit ETS.
+2. OpenKNXproducer liegt auf dem Mac unter `~/.local/bin/OpenKNXproducer`; die `.knxprod` entsteht nur unter Windows mit ETS (`scripts/Build-knxprod.ps1`).
 3. PlatformIO: `~/.platformio/penv/bin/pio` verwenden (das systemweite `pio` 6.1.18 ist zu alt).
 
 ## Wichtige Details
