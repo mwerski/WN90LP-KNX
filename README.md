@@ -120,6 +120,23 @@ Nach einer Änderung der Applikationsversion immer vollständig programmieren (n
 einfügen, dann in den Eigenschaften des bestehenden Geräts den **Update-Button** verwenden (das Hilfsgerät danach löschen).
 Nicht die Version über die Auswahlliste wechseln – das setzt alle Parameter und Gruppenadressen zurück.
 
+## Update auf eine neue Version
+
+Ändert sich nur die Revision (z. B. 1.6.11 → 1.6.12), genügt Schritt 4. Bei einer neuen Applikationsversion (z. B. 1.6 → 1.7)
+müssen Firmware und ETS-Applikation zusammenpassen:
+
+1. ETS-Projekt sichern.
+2. `.knxprod` unter Windows aus demselben Stand wie die Firmware erzeugen: `scripts\Build-knxprod.ps1`.
+3. `.knxprod` importieren und das Gerät über den **Update-Button** aktualisieren (siehe oben), neue Parameter eintragen.
+4. Firmware flashen, per OTA mit `pio run -e ota_WN90 -t upload`.
+5. Applikation direkt danach vollständig programmieren. Bis dahin läuft das Gerät mit der neuen Firmware unkonfiguriert.
+
+**OTA nur im Prog-Modus:** Das ist die Voreinstellung in der ETS (Netzwerkseite, OTA-Update). Den Prog-Modus vorher am Taster
+oder auf der Webseite des Geräts einschalten; sonst endet der Upload mit „No response from the ESP“. Nach dem Neustart
+ist er wieder aus.
+
+Der Develop-Build belegt mit 1.7.0 ca. 98 % des OTA-Slots, der Release-Build ca. 67 %. Für den Betrieb den Release-Build verwenden.
+
 ## Amtliche DWD-Warnungen (benötigt Internet)
 
 Benötigt Internetzugang (wie Weather Underground). Auf Wunsch ruft die Station die amtlichen Warnungen des Deutschen
