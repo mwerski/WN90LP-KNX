@@ -1474,8 +1474,10 @@ def build():
         unit = v["unit"].replace("°C", "C").replace("°", "Grad").replace("²", "2").replace("³", "3").replace("µ", "u")
         name = v["text"]
         for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("Ä", "Ae"), ("Ö", "Oe"), ("Ü", "Ue"), ("ß", "ss"),
-                     (" °C", " C"), ("°", " Grad"), ("²", "2"), ("³", "3"), ("µ", "u"), ("–", "-")):
+                     (" °C", " C"), ("°", " Grad"), ("²", "2"), ("³", "3"), ("µ", "u"), ("–", "-"), ("−", "-")):
             name = name.replace(a, b)
+        if not name.isascii():
+            raise SystemExit(f"Konsolenname von {v['key']} enthaelt Sonderzeichen: {name!r} (Ersetzung ergaenzen)")
         gtext = next(g[1] for g in GROUPS if g[0] == v["group"])
         h.append(f'    {{"{name}", {cstr(v["text"])}, {cstr(gtext)}, {cstr(v["unit"])}, "{v["mqtt"]}", {"nullptr" if v["influx"] == "" else ('"' + (v["influx"] or v["mqtt"]) + '"')}, "{unit}", WX_{v["key"]}Active, '
                  f'WX_Ko{v["key"]}, {sensors[v["sensor"]]}, {("WX_" + v["cond"]) if v["cond"] else "0xFFFF"}, {"true" if v["thresholds"] else "false"}, '

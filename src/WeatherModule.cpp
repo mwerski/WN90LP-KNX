@@ -11,6 +11,15 @@
 #include <esp32-hal-periman.h>
 #include <Update.h>
 #include <ArduinoJson.h>
+#include "OpenKNX/Charset.hpp" // nach NetworkModule.h (setzt OPENKNX_CHARSET)
+
+// Text fuer Log und Konsole: die Webkonsole erwartet ISO-8859-15, unsere Texte sind UTF-8
+static std::string logText(const std::string &utf8)
+{
+    std::string out;
+    OpenKNX::Charset::decodeUtf8(out, utf8.data(), utf8.size());
+    return out;
+}
 
 // Feste Angaben eines Werts fuer die Statusseite (siehe unten)
 static size_t writeValueMeta(uint16_t i, char *buf, size_t size);
@@ -1009,7 +1018,7 @@ void WeatherModule::updateDwd()
         _dwdEvent = r.event;
         _dwdEventSeq += 1;
         set(WxId::DwdEvent, _dwdEventSeq);
-        logInfoP("DWD: %s", r.headline.empty() ? "keine Warnung" : r.headline.c_str());
+        logInfoP("DWD: %s", r.headline.empty() ? "keine Warnung" : logText(r.headline).c_str());
     }
 }
 
@@ -1830,7 +1839,7 @@ bool WeatherModule::processCommand(const std::string cmd, bool diagnoseKo)
 
 void WeatherModule::formatValue(char *buf, size_t len, const MeasuredValue &v)
 {
-    snprintf(buf, len, "%s", v.valid() ? MeasuredValue::format(v.value(), v.def(), true).c_str() : "-");
+    snprintf(buf, len, "%s", v.valid() ? logText(MeasuredValue::format(v.value(), v.def(), true)).c_str() : "-");
 }
 
 void WeatherModule::showValues()
@@ -1855,7 +1864,7 @@ void WeatherModule::showValuesLoop()
         const MeasuredValue &v = _values[i];
         formatValue(value, sizeof(value), v);
         if (v.sent())
-            snprintf(sent, sizeof(sent), "(%s)", MeasuredValue::format(v.lastSent(), v.def(), false).c_str());
+            snprintf(sent, sizeof(sent), "(%s)", logText(MeasuredValue::format(v.lastSent(), v.def(), false)).c_str());
         else
             snprintf(sent, sizeof(sent), "%s", v.active() ? "(-)" : "");
         logInfoP("%-57s %c %-16s %s", WX_VALUES[i].name, v.active() ? 'A' : ' ', value, sent);
@@ -1889,7 +1898,7 @@ void WeatherModule::showSensors()
     {
         const DwdWarnings::Result r = dwdWarnings.result();
         logInfoP("DWD: %lu ok, %lu Fehler, letzter Code %d, Stufe %u (inkl. angekuendigt %u), %s", r.ok, r.errors, r.lastCode, r.levelNow,
-                 r.levelAll, r.headline.empty() ? "keine Warnung" : r.headline.c_str());
+                 r.levelAll, r.headline.empty() ? "keine Warnung" : logText(r.headline).c_str());
         if (r.errors)
         {
             logInfoP("DWD: Fehler nach Ursache: TCP %lu, TLS-Speicher %lu, TLS sonst %lu, ausgelassen %lu, sonstige %lu",
@@ -1961,7 +1970,7 @@ void WeatherModule::showForecast()
     else
         logInfoP("Windrichtung 10 min: %.0f Grad, Momentanwert %.0f Grad", dir, val(WxId::WindDir).value());
     if (z.valid())
-        logInfoP("Zambretti: %c (%u) %s", 'A' + (int)z.value() - 1, (uint8_t)z.value(), Forecast::text((uint8_t)z.value(), true));
+        logInfoP("Zambretti: %c (%u) %s", 'A' + (int)z.value() - 1, (uint8_t)z.value(), logText(Forecast::text((uint8_t)z.value(), true)).c_str());
     else
         logInfoP("Zambretti: noch keine Prognose (Luftdruck/Tendenz fehlen)");
     if (sym.valid())
@@ -2026,7 +2035,7 @@ void WeatherModule::showAstro()
         logInfoP("Sonnenzeiten: Uhrzeit oder Standort fehlen");
         return;
     }
-    auto t = [this](WxId id) { return MeasuredValue::format(val(id).valid() ? val(id).value() : NAN, &WX_VALUES[(uint8_t)id], false); };
+    auto t = [this](WxId id) { return logText(MeasuredValue::format(val(id).valid() ? val(id).value() : NAN, &WX_VALUES[(uint8_t)id], false)); };
     logInfoP("Sonne: Aufgang %s (%.0f Grad), Hoechststand %s (%.1f Grad), Untergang %s (%.0f Grad), Tag %s", t(WxId::Sunrise).c_str(),
              _sunDay.riseAzimuth, t(WxId::SolarNoon).c_str(), _sunDay.transitElevation, t(WxId::Sunset).c_str(), _sunDay.setAzimuth,
              t(WxId::DayLength).c_str());
@@ -2051,7 +2060,7 @@ void WeatherModule::showClimate()
         if (!isnan(r.temp) && !isnan(r.hum))
         {
             const Comfort::Result c = Comfort::evaluate(r.temp, r.hum);
-            logInfoP("Raum %u: Behaglichkeit nach Frank: %s, Abweichung %.1f", i + 1, Comfort::longText(c.code()).c_str(), c.deviation);
+            logInfoP("Raum %u: Behaglichkeit nach Frank: %s, Abweichung %.1f", i + 1, logText(Comfort::longText(c.code())).c_str(), c.deviation);
         }
     }
     logInfoP("Bewaesserung: ET0 heute %.2f mm (aktuell %.2f mm/h), gestern %.2f mm, Bilanz %.1f mm -> %s", _irrigation.et0Today(),
@@ -2059,7 +2068,7 @@ void WeatherModule::showClimate()
     logInfoP("Heizgradtage: Monat %.1f, Vormonat %.1f, Jahr %.1f, Vorjahr %.1f", _degreeDays.hddMonth(), _degreeDays.hddLastMonth(),
              _degreeDays.hddYear(), _degreeDays.hddLastYear());
     logInfoP("Warnung: Stufe %u (%s); Wind %u, Starkregen %u, Dauerregen %u, Frost/Glaette %u, Hitze %u, UV %u", _warnings.overall(),
-             Warnings::text(_warnings.code(), true), _warnings.level(Warnings::Wind), _warnings.level(Warnings::HeavyRain),
+             logText(Warnings::text(_warnings.code(), true)).c_str(), _warnings.level(Warnings::Wind), _warnings.level(Warnings::HeavyRain),
              _warnings.level(Warnings::LongRain), _warnings.level(Warnings::Frost), _warnings.level(Warnings::Heat), _warnings.level(Warnings::Uv));
     logInfoP("Kuehlgradtage: Monat %.1f, Vormonat %.1f, Jahr %.1f, Vorjahr %.1f", _degreeDays.cddMonth(), _degreeDays.cddLastMonth(),
              _degreeDays.cddYear(), _degreeDays.cddLastYear());
