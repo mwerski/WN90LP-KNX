@@ -237,6 +237,8 @@ void WeatherModule::processBeforeRestart()
 
 void WeatherModule::loop(bool configured)
 {
+    showValuesLoop();
+
     Diag::stage(Diag::Wn90);
     if (_wn90.loop())
         processWn90();
@@ -1765,7 +1767,9 @@ bool WeatherModule::processCommand(const std::string cmd, bool diagnoseKo)
         return true;
     }
 
-    if (cmd == "wx" || cmd == "wx values")
+    if (cmd == "wx")
+        showHelp();
+    else if (cmd == "wx values")
         showValues();
     else if (cmd == "wx sensors")
         showSensors();
@@ -1832,9 +1836,21 @@ void WeatherModule::formatValue(char *buf, size_t len, const MeasuredValue &v)
 void WeatherModule::showValues()
 {
     logInfoP("Messwerte (A = aktiv in der ETS, zuletzt gesendet in Klammern):");
+    _showNext = 0;
+    _showTimer = millis();
+}
+
+// Ausgabe in Portionen: der Puffer der Webkonsole fasst nur 4 KB (ca. 35 Zeilen) und wird
+// erst zwischen zwei Durchlaeufen der Hauptschleife geleert.
+void WeatherModule::showValuesLoop()
+{
+    if (_showNext >= WX_VALUE_COUNT || !delayCheck(_showTimer, 100))
+        return;
+    _showTimer = millis();
+    const uint8_t end = min<int>(_showNext + 10, WX_VALUE_COUNT);
     logIndentUp();
     char value[24], sent[24];
-    for (uint8_t i = 0; i < WX_VALUE_COUNT; i++)
+    for (uint8_t i = _showNext; i < end; i++)
     {
         const MeasuredValue &v = _values[i];
         formatValue(value, sizeof(value), v);
@@ -1842,9 +1858,10 @@ void WeatherModule::showValues()
             snprintf(sent, sizeof(sent), "(%s)", MeasuredValue::format(v.lastSent(), v.def(), false).c_str());
         else
             snprintf(sent, sizeof(sent), "%s", v.active() ? "(-)" : "");
-        logInfoP("%-44.44s %c %-16s %s", WX_VALUES[i].name, v.active() ? 'A' : ' ', value, sent);
+        logInfoP("%-57s %c %-16s %s", WX_VALUES[i].name, v.active() ? 'A' : ' ', value, sent);
     }
     logIndentDown();
+    _showNext = end;
 }
 
 void WeatherModule::showSensors()

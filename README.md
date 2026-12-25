@@ -190,6 +190,7 @@ Die Befehle funktionieren seriell und in der Web-Konsole (`http://<IP>/console`)
 
 | Befehl | Ausgabe |
 |---|---|
+| `wx` | Übersicht der `wx`-Befehle (ab 1.7.1) |
 | `wx values` | alle Messwerte, aktiv in der ETS, zuletzt gesendeter Wert |
 | `wx sensors` | Zustand WN90LP (Modbus), SDS011, 1-Wire, Uhrzeit, DWD, InfluxDB, Wunderground, Speicher- und Absturzdiagnose |
 | `wx raw` | Rohwerte der Modbus-Register 0x0165–0x016E |

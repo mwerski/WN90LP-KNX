@@ -23,7 +23,7 @@
 // Firmware-Version = ETS-Applikationsversion (Major.Minor) + Revision. Die Revision geht auch an
 // openknx.init() (Versionsanzeige von OpenKNX in Konsole/Web-UI, dort mit Git-Hash) und muss bei
 // einer neuen Applikationsversion wieder bei 0 beginnen (max. 31).
-#define WX_FIRMWARE_REVISION 0
+#define WX_FIRMWARE_REVISION 1
 #define WX_STR2(x) #x
 #define WX_STR(x) WX_STR2(x)
 #define WX_FIRMWARE_VERSION "1.7." WX_STR(WX_FIRMWARE_REVISION)
@@ -117,6 +117,7 @@ class WeatherModule : public OpenKNX::Module
     Wunderground::Data wundergroundData();
 
     void showValues();
+    void showValuesLoop();
     void showSensors();
     void showRaw();
     void showRain();
@@ -236,6 +237,8 @@ class WeatherModule : public OpenKNX::Module
 
     uint8_t _nextSend = 0;
     uint32_t _lastSendTime = 0;
+    uint32_t _showTimer = 0;
+    uint8_t _showNext = WX_VALUE_COUNT; // naechster Wert fuer "wx values", WX_VALUE_COUNT = keine Ausgabe
     // Mindestabstand zwischen zwei Telegrammen (ETS), damit z. B. nach dem Start nicht alle Werte gleichzeitig kommen
     uint32_t _sendSpacing = 100;
     uint32_t _rainTimer = 0;
