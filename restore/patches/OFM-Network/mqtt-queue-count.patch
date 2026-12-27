@@ -1,0 +1,12 @@
+diff --git a/src/OpenKNX/Network/MQTT/Module.h b/src/OpenKNX/Network/MQTT/Module.h
+index a4e7e10..4f5734e 100644
+--- a/src/OpenKNX/Network/MQTT/Module.h
++++ b/src/OpenKNX/Network/MQTT/Module.h
+@@ -43,6 +43,7 @@ namespace OpenKNX
+ 
+                 bool active() const;
+                 bool connected() const;
++                uint16_t queueCount() const { return _queueCount; } // Diagnose: wartende Nachrichten
+                 std::string devicePrefix();
+ 
+                 // Publish to absolute topic. Queues the message and returns immediately --

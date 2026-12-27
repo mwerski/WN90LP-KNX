@@ -144,7 +144,8 @@ void DwdWarnings::fetch(int64_t nowUtc)
     // las ArduinoJson die erste Laengenangabe (z. B. "263") als gueltiges Dokument - "ok", aber keine Warnungen.
     http.useHTTP10(true);
     http.setConnectTimeout(8000);
-    http.setTimeout(10000);
+    // Der Server braucht zeitweise 7 bis 14 s bis zur Antwort (Dez. 2026), mit 10 s scheiterten 31 % der Abrufe
+    http.setTimeout(30000);
 
     int code = -1;
     Result r;

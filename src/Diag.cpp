@@ -2,6 +2,9 @@
 #include "OpenKNX.h"
 #include <atomic>
 #include <esp_heap_caps.h>
+#include <lwip/sockets.h>
+#include <WiFi.h>
+#include "NetworkModule.h"
 #include <esp_system.h>
 
 namespace Diag
@@ -100,6 +103,29 @@ namespace Diag
     static uint32_t s_lowSec = 0;
     static uint8_t s_lowStage = None;
     static uint8_t s_lowActivity = 0;
+    static uint32_t s_lowBefore = 0; // freier Speicher bei der letzten Sekundenmessung davor
+    static uint16_t s_lowQueue = 0;  // wartende MQTT-Nachrichten
+    static uint8_t s_lowSockets = 0; // offene Sockets, davon Verbindungen zum Webserver
+    static uint8_t s_lowWeb = 0;
+    static int8_t s_lowRssi = 0;
+
+    static void countSockets(uint8_t &all, uint8_t &web)
+    {
+        all = web = 0;
+        for (int fd = LWIP_SOCKET_OFFSET; fd < LWIP_SOCKET_OFFSET + CONFIG_LWIP_MAX_SOCKETS; fd++)
+        {
+            sockaddr_storage addr;
+            socklen_t len = sizeof(addr);
+            if (lwip_getsockname(fd, (sockaddr *)&addr, &len) != 0)
+                continue;
+            all++;
+            // sin_port liegt bei IPv4 und IPv6 an derselben Stelle; lauschende Sockets haben keine Gegenstelle
+            const uint16_t port = ntohs(((sockaddr_in *)&addr)->sin_port);
+            len = sizeof(addr);
+            if (port == 80 && lwip_getpeername(fd, (sockaddr *)&addr, &len) == 0)
+                web++;
+        }
+    }
 
     // Fehlgeschlagene Speicheranforderungen (Callback aus beliebiger Task, nur Variablen schreiben)
     static volatile uint32_t s_allocFails = 0;
@@ -149,6 +175,8 @@ namespace Diag
             activityText(s_lowActivity, act, sizeof(act));
             logInfo("Weather", "Speichertiefstwert %lu Byte nach %lu s (vor %lu s), Hauptschleife in \"%s\", Hintergrund: %s",
                     (unsigned long)s_lowFree, (unsigned long)s_lowSec, (unsigned long)(millis() / 1000 - s_lowSec), stageName(s_lowStage), act);
+            logInfo("Weather", "  dabei: bis 1 s vorher %lu Byte frei, MQTT-Warteschlange %u, Webzugriffe %u (Sockets gesamt %u), WLAN %d dBm",
+                    (unsigned long)s_lowBefore, s_lowQueue, s_lowWeb, s_lowSockets, s_lowRssi);
         }
         if (s_allocFails)
             logError("Weather", "Fehlgeschlagene Speicheranforderungen: %lu, zuletzt %lu Byte in Task \"%s\" vor %lu s",
@@ -188,6 +216,12 @@ namespace Diag
             s_lowSec = millis() / 1000;
             s_lowStage = s_current;
             s_lowActivity = s_activity.load();
+            s_lowBefore = s_heap.freeHeap;
+#ifdef OPENKNX_MQTT
+            s_lowQueue = openknxNetwork.mqtt.queueCount();
+#endif
+            countSockets(s_lowSockets, s_lowWeb);
+            s_lowRssi = WiFi.RSSI();
         }
         if (!s_perfStart)
             s_perfStart = millis();

@@ -1234,6 +1234,9 @@ void WeatherModule::publishMqtt()
         _mqttTimer = millis();
         _mqttDue = (1 << WX_MQTT_TOPIC_COUNT) - 1;
     }
+    // Waehrend des DWD-Abrufs (TLS braucht den Speicher) zurueckstellen, faellige Themen folgen direkt danach
+    if (dwdWarnings.busy())
+        return;
     // Je Durchlauf hoechstens ein Thema: verteilt Speicherbedarf und Warteschlange
     uint8_t topic = 0;
     while (topic < WX_MQTT_TOPIC_COUNT && !(_mqttDue & (1 << topic)))
@@ -1319,6 +1322,13 @@ void WeatherModule::publishDwd()
 #ifdef OPENKNX_MQTT
     static constexpr size_t MAX_PAYLOAD = OPENKNX_MQTT_TXBUF_MAX - 300; // Platz fuer Thema und Paketkopf
     const bool connected = openknxNetwork.mqtt.connected();
+    // Waehrend des Abrufs zurueckstellen; eine Trennung in dieser Zeit trotzdem merken (danach neu senden)
+    if (dwdWarnings.busy())
+    {
+        if (!connected)
+            _dwdMqttConnected = false;
+        return;
+    }
     const bool reconnected = connected && !_dwdMqttConnected;
     _dwdMqttConnected = connected;
     if (!connected || !dwdWarnings.enabled())
