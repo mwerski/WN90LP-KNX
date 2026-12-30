@@ -1,4 +1,4 @@
-# WN90LP-KNX – Projektkontext für Claude
+# OpenKNX-WN90LP – Projektkontext für Claude
 
 ## Projekt
 

@@ -1,4 +1,4 @@
-# Applikationsbeschreibung WN90LP-KNX
+# Applikationsbeschreibung OpenKNX-WN90LP
 
 OpenKNX-Applikation für die Wetterstation Ecowitt WN90LP am LilyGO T-RSS3 (KNX IP über WLAN).
 
